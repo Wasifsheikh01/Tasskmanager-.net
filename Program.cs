@@ -1,7 +1,11 @@
+using TaskManager.Interfaces;
+using TaskManager.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<ITaskRepository, TaskRepository>();
 
 var app = builder.Build();
 

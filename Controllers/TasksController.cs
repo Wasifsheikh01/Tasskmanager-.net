@@ -1,26 +1,29 @@
 using Microsoft.AspNetCore.Mvc;
+using TaskManager.Interfaces;
 using TaskManager.Models;
 
 namespace TaskManager.Controllers
 {
     public class TasksController : Controller
     {
-        private static List<TaskItem> _tasks = new List<TaskItem>
+        private readonly ITaskRepository _repository;
+
+        public TasksController(ITaskRepository repository)
         {
-            new TaskItem { Id = 1, Title = "Learn ASP.NET MVC", Description = "Understand Models, Views, and Controllers.", IsCompleted = false, DueDate = DateTime.Now.AddDays(1) },
-            new TaskItem { Id = 2, Title = "Build GitHub Project", Description = "Create a basic CRUD application.", IsCompleted = false, DueDate = DateTime.Now.AddDays(2) }
-        };
+            _repository = repository;
+        }
 
         // GET: Tasks
         public IActionResult Index()
         {
-            return View(_tasks);
+            var tasks = _repository.GetAll();
+            return View(tasks);
         }
 
         // GET: Tasks/Details/5
         public IActionResult Details(int id)
         {
-            var task = _tasks.FirstOrDefault(t => t.Id == id);
+            var task = _repository.GetById(id);
             if (task == null)
             {
                 return NotFound();
@@ -41,8 +44,7 @@ namespace TaskManager.Controllers
         {
             if (ModelState.IsValid)
             {
-                task.Id = _tasks.Max(t => t.Id) + 1;
-                _tasks.Add(task);
+                _repository.Add(task);
                 return RedirectToAction(nameof(Index));
             }
             return View(task);
@@ -51,7 +53,7 @@ namespace TaskManager.Controllers
         // GET: Tasks/Edit/5
         public IActionResult Edit(int id)
         {
-            var task = _tasks.FirstOrDefault(t => t.Id == id);
+            var task = _repository.GetById(id);
             if (task == null)
             {
                 return NotFound();
@@ -71,14 +73,7 @@ namespace TaskManager.Controllers
 
             if (ModelState.IsValid)
             {
-                var existingTask = _tasks.FirstOrDefault(t => t.Id == id);
-                if (existingTask != null)
-                {
-                    existingTask.Title = task.Title;
-                    existingTask.Description = task.Description;
-                    existingTask.IsCompleted = task.IsCompleted;
-                    existingTask.DueDate = task.DueDate;
-                }
+                _repository.Update(task);
                 return RedirectToAction(nameof(Index));
             }
             return View(task);
@@ -87,7 +82,7 @@ namespace TaskManager.Controllers
         // GET: Tasks/Delete/5
         public IActionResult Delete(int id)
         {
-            var task = _tasks.FirstOrDefault(t => t.Id == id);
+            var task = _repository.GetById(id);
             if (task == null)
             {
                 return NotFound();
@@ -100,11 +95,7 @@ namespace TaskManager.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult DeleteConfirmed(int id)
         {
-            var task = _tasks.FirstOrDefault(t => t.Id == id);
-            if (task != null)
-            {
-                _tasks.Remove(task);
-            }
+            _repository.Delete(id);
             return RedirectToAction(nameof(Index));
         }
     }
